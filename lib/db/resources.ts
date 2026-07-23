@@ -43,3 +43,10 @@ export async function getAllResourcesByType(type: "Organisation" | "Hotline") {
   const doc = collection.find({ type: type });
   return await doc.toArray();
 }
+
+export async function DeleteResourceByCountryAndType(
+  country: string,
+  type: "Organisation" | "Hotline",
+) {
+  await collection.deleteOne({ country: country, type: type });
+}

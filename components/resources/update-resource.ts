@@ -1,6 +1,10 @@
 import { MessageFlags, type ModalSubmitInteraction } from "discord.js";
-import { insertResource } from "../../lib/db/resources";
+import { getAllResourcesByType, insertResource } from "../../lib/db/resources";
 import { ensureAndFetchWebhook } from "../../lib/webhook";
+import {
+  populateMasterListHotlines,
+  populateMasterListOrganisations,
+} from "../../lib/db/master-resource";
 
 export async function execute(
   cmd: ModalSubmitInteraction,
@@ -21,6 +25,14 @@ export async function execute(
     content: `Your resource for country **${country}** has been updated.`,
     flags: MessageFlags.Ephemeral,
   });
+
+  if (type === "Hotline") {
+    const hotlines = await getAllResourcesByType("Hotline");
+    await populateMasterListHotlines(hotlines);
+  } else if (type === "Organisation") {
+    const organisations = await getAllResourcesByType("Organisation");
+    await populateMasterListOrganisations(organisations);
+  }
 
   await webhook?.editMessage(await cmd.channel.messages.fetch(messageID), {
     content: data,

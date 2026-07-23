@@ -15,20 +15,26 @@ export const data: ChatInputApplicationCommandData = {
     "Populate the resource list into the channel this command was ran in.",
   options: [
     {
-      type: ApplicationCommandOptionType.Subcommand,
-      name: "hotlines",
-      description: "Populate hotlines into a channel",
-    },
-    {
-      type: ApplicationCommandOptionType.Subcommand,
-      name: "organisations",
-      description: "Populate hotlines into a channel",
+      type: ApplicationCommandOptionType.String,
+      name: "type",
+      description: "What resource to update",
+      required: true,
+      choices: [
+        {
+          name: "Hotlines",
+          value: "Hotline",
+        },
+        {
+          name: "Organisations",
+          value: "Organisation",
+        },
+      ],
     },
   ],
 };
 
 export async function execute(cmd: ChatInputCommandInteraction) {
-  if (cmd.options.getSubcommand() === "hotlines") {
+  if (cmd.options.getString("type") === "Hotline") {
     if (!cmd.channel?.isTextBased()) return;
     if (cmd.channel.isDMBased()) return;
 
@@ -90,7 +96,7 @@ export async function execute(cmd: ChatInputCommandInteraction) {
 
     await cmd.editReply({ content: "Done" });
     // Start Organisations
-  } else if (cmd.options.getSubcommand() === "organisations") {
+  } else if (cmd.options.getString("type") === "Organisation") {
     if (!cmd.channel?.isTextBased()) return;
     if (cmd.channel.isDMBased()) return;
 

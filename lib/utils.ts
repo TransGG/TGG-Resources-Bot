@@ -31,4 +31,4 @@ export function fuzzyMatch(term: string, query: string) {
 }
 
 export const AvatarURL =
-  "https://cdn.discordapp.com/attachments/1529339658784215162/1529397126818299934/pfp.webp?ex=6a627251&is=6a6120d1&hm=53695afe78cd43608252072f1d76f246c9b3cc0ce4ae8bdbae8e991915d0936d&";
+  "https://cdn.discordapp.com/attachments/1505517308364324928/1529753326957363270/pfp.webp?ex=6a63154e&is=6a61c3ce&hm=40d980ca27d7389343bd1f17f53d4b5c48af552f58dc7332eac678d5ace00a6d&";

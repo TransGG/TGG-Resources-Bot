@@ -1,5 +1,9 @@
 import { MessageFlags, type ModalSubmitInteraction } from "discord.js";
-import { insertResource } from "../../lib/db/resources";
+import { getAllResourcesByType, insertResource } from "../../lib/db/resources";
+import {
+  populateMasterListHotlines,
+  populateMasterListOrganisations,
+} from "../../lib/db/master-resource";
 
 export async function execute(cmd: ModalSubmitInteraction) {
   const continent = cmd.fields.getTextInputValue("continent");
@@ -9,6 +13,15 @@ export async function execute(cmd: ModalSubmitInteraction) {
   const type = cmd.fields.getStringSelectValues("type");
 
   await insertResource(country, continent, title, data, type[0] as any);
+
+  if (type[0] === "Hotline") {
+    const hotlines = await getAllResourcesByType("Hotline");
+    await populateMasterListHotlines(hotlines);
+  } else if (type[0] === "Organisation") {
+    const organisations = await getAllResourcesByType("Organisation");
+    await populateMasterListOrganisations(organisations);
+  }
+
   await cmd.reply({
     content: `New resource for country **${country}** has been made with title: **${title}**.`,
     flags: MessageFlags.Ephemeral,
