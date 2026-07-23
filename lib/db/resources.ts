@@ -9,10 +9,13 @@ export async function insertResource(
   continent: string,
   title: string,
   contents: string,
+  type: "Organisation" | "Hotline",
 ) {
   const { modifiedCount } = await collection.updateOne(
-    { country: country },
-    { $set: { continent: continent, title: title, data: contents } },
+    { country: country, type: type },
+    {
+      $set: { continent: continent, title: title, data: contents, type: type },
+    },
     { upsert: true },
   );
   return modifiedCount > 0;
@@ -23,12 +26,20 @@ export async function getResourceByCountry(country: string) {
   return doc;
 }
 
+export async function getResourceByCountryAndType(
+  country: string,
+  type: "Hotline" | "Organisation",
+) {
+  const doc = await collection.findOne({ country: country, type: type });
+  return doc;
+}
+
 export async function getResourcesByContinent(continent: string) {
-  const doc = collection.find({ continent });
+  const doc = collection.find({ continent: continent });
   return await doc.toArray();
 }
 
-export async function getAllResources() {
-  const docs = collection.find({});
-  return await docs.toArray();
+export async function getAllResourcesByType(type: "Organisation" | "Hotline") {
+  const doc = collection.find({ type: type });
+  return await doc.toArray();
 }

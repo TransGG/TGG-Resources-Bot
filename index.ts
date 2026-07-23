@@ -11,7 +11,6 @@ import {
   type UserApplicationCommandData,
 } from "discord.js";
 import fs from "node:fs/promises";
-import { fuzzyMatch } from "./lib/utils";
 
 process.on("uncaughtException", (err) => {
   console.error(err);

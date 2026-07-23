@@ -1,5 +1,6 @@
 export interface MasterResourceList {
-  resources: Resource[];
+  hotlines: Resource[];
+  Organisations: Resource[];
 }
 
 export interface Resource {
@@ -7,4 +8,5 @@ export interface Resource {
   country: string;
   title: string;
   data: string;
+  type: "Organisation" | "Hotline";
 }

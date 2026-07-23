@@ -2,7 +2,11 @@ import { MessageFlags, type ModalSubmitInteraction } from "discord.js";
 import { insertResource } from "../../lib/db/resources";
 import { ensureAndFetchWebhook } from "../../lib/webhook";
 
-export async function execute(cmd: ModalSubmitInteraction, messageID: string) {
+export async function execute(
+  cmd: ModalSubmitInteraction,
+  messageID: string,
+  type: "Hotline" | "Organisation",
+) {
   if (!cmd.channel?.isTextBased()) return;
   if (cmd.channel.isDMBased()) return;
 
@@ -12,7 +16,7 @@ export async function execute(cmd: ModalSubmitInteraction, messageID: string) {
   const continent = cmd.fields.getTextInputValue("continent");
   const webhook = await ensureAndFetchWebhook(cmd.channel);
 
-  await insertResource(country, continent, title, data);
+  await insertResource(country, continent, title, data, type as any);
   await cmd.reply({
     content: `Your resource for country **${country}** has been updated.`,
     flags: MessageFlags.Ephemeral,

@@ -4,10 +4,21 @@ import type { MasterResourceList, Resource } from "../types.ts";
 const collection = getMongoCollection<MasterResourceList>("MasterResourceList");
 await collection.createIndex({ id: 1 });
 
-export async function populateMasterList(resourceslist: Resource[]) {
+export async function populateMasterListHotlines(hotlines: Resource[]) {
   const { modifiedCount } = await collection.updateOne(
     {},
-    { $set: { resources: resourceslist } },
+    { $set: { hotlines: hotlines } },
+    { upsert: true },
+  );
+  return modifiedCount > 0;
+}
+
+export async function populateMasterListOrganisations(
+  organisations: Resource[],
+) {
+  const { modifiedCount } = await collection.updateOne(
+    {},
+    { $set: { Organisations: organisations } },
     { upsert: true },
   );
   return modifiedCount > 0;

@@ -7,9 +7,15 @@ import {
   type ChatInputApplicationCommandData,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { getAllResources, getResourceByCountry } from "../lib/db/resources.ts";
+import {
+  getAllResourcesByType,
+  getResourceByCountryAndType,
+} from "../lib/db/resources.ts";
 import { ensureAndFetchWebhook } from "../lib/webhook.ts";
-import { populateMasterList } from "../lib/db/master-resource.ts";
+import {
+  populateMasterListHotlines,
+  populateMasterListOrganisations,
+} from "../lib/db/master-resource.ts";
 import { AvatarURL } from "../lib/utils.ts";
 
 const countryOption: ApplicationCommandOption = {
@@ -17,6 +23,23 @@ const countryOption: ApplicationCommandOption = {
   name: "country",
   description: "The country you're trying to access",
   required: true,
+};
+
+const typeOption: ApplicationCommandOption = {
+  type: ApplicationCommandOptionType.String,
+  name: "type",
+  description: "What resource to update",
+  required: true,
+  choices: [
+    {
+      name: "Hotline",
+      value: "Hotline",
+    },
+    {
+      name: "Organisation",
+      value: "Organisation",
+    },
+  ],
 };
 
 export const data: ChatInputApplicationCommandData = {
@@ -27,14 +50,14 @@ export const data: ChatInputApplicationCommandData = {
     {
       type: ApplicationCommandOptionType.Subcommand,
       name: "create",
-      description: "Create a new resource document",
+      description: "Create a new resource",
       options: [],
     },
     {
       type: ApplicationCommandOptionType.Subcommand,
       name: "get",
       description: "Get resource by country",
-      options: [countryOption],
+      options: [countryOption, typeOption],
     },
     {
       type: ApplicationCommandOptionType.SubcommandGroup,
@@ -53,12 +76,14 @@ export const data: ChatInputApplicationCommandData = {
               required: true,
             },
             countryOption,
+            typeOption,
           ],
         },
         {
           type: ApplicationCommandOptionType.Subcommand,
           name: "masterlist",
           description: "Update the master list of resources",
+          options: [typeOption],
         },
       ],
     },
@@ -130,6 +155,29 @@ export async function execute(cmd: ChatInputCommandInteraction) {
             },
           ],
         },
+        {
+          type: ComponentType.Label,
+          label: "Type",
+          component: {
+            type: ComponentType.StringSelect,
+            customId: "type",
+            options: [
+              {
+                label: "Organisation",
+                value: "Organisation",
+                description: "Organisation",
+              },
+              {
+                label: "Hotline",
+                value: "Hotline",
+                description: "Hotline",
+              },
+            ],
+            required: true,
+            minValues: 1,
+            maxValues: 1,
+          },
+        },
       ],
     });
   }
@@ -138,7 +186,8 @@ export async function execute(cmd: ChatInputCommandInteraction) {
     await cmd.deferReply({ flags: MessageFlags.Ephemeral });
 
     const country = cmd.options.getString("country", true);
-    const doc = await getResourceByCountry(country);
+    const type = cmd.options.getString("type", true);
+    const doc = await getResourceByCountryAndType(country, type as any);
 
     const webhook = await ensureAndFetchWebhook(cmd.channel);
 
@@ -157,10 +206,11 @@ export async function execute(cmd: ChatInputCommandInteraction) {
     if (cmd.options.getSubcommand() === "resource") {
       const messageID = cmd.options.getString("id", true);
       const country = cmd.options.getString("country", true);
-      const doc = await getResourceByCountry(country);
+      const type = cmd.options.getString("type");
+      const doc = await getResourceByCountryAndType(country, type as any);
 
       await cmd.showModal({
-        customId: `::resources/update-resource:${messageID}`,
+        customId: `::resources/update-resource:${messageID}:${type}`,
         title: "Update Resource",
         components: [
           {
@@ -219,6 +269,31 @@ export async function execute(cmd: ChatInputCommandInteraction) {
               },
             ],
           },
+          {
+            type: ComponentType.Label,
+            label: "Type",
+            component: {
+              type: ComponentType.StringSelect,
+              customId: "type",
+              options: [
+                {
+                  label: "Organisation",
+                  value: "organisation",
+                  description: "Organisation",
+                  default: doc?.type === "Organisation",
+                },
+                {
+                  label: "Hotline",
+                  value: "hotline",
+                  description: "Hotline",
+                  default: doc?.type === "Hotline",
+                },
+              ],
+              required: true,
+              minValues: 1,
+              maxValues: 1,
+            },
+          },
         ],
       });
     }
@@ -226,8 +301,16 @@ export async function execute(cmd: ChatInputCommandInteraction) {
 
   if (cmd.options.getSubcommand() === "masterlist") {
     await cmd.deferReply({ flags: MessageFlags.Ephemeral });
-    const resources = await getAllResources();
-    await populateMasterList(resources);
+    const hotlines = await getAllResourcesByType("Hotline");
+    const organisations = await getAllResourcesByType("Organisation");
+
+    const type = cmd.options.getString("type", true);
+
+    if (type === "Hotline") {
+      await populateMasterListHotlines(hotlines);
+    } else if (type === "Organisation") {
+      await populateMasterListOrganisations(organisations);
+    }
 
     await cmd.editReply({
       content: "The master list of resources has been updated. ",
