@@ -1,5 +1,6 @@
 import {
   ApplicationCommandOptionType,
+  AutocompleteInteraction,
   ComponentType,
   MessageFlags,
   TextInputStyle,
@@ -9,11 +10,12 @@ import {
 } from "discord.js";
 import {
   DeleteResourceByCountryAndType,
+  getAllResources,
   getAllResourcesByType,
   getResourceByCountryAndType,
 } from "../lib/db/resources.ts";
 import { ensureAndFetchWebhook } from "../lib/webhook.ts";
-import { AvatarURL } from "../lib/utils.ts";
+import { AvatarURL, fuzzyMatch } from "../lib/utils.ts";
 import {
   populateMasterListHotlines,
   populateMasterListOrganisations,
@@ -24,6 +26,7 @@ const countryOption: ApplicationCommandOption = {
   name: "country",
   description: "The country you're trying to access",
   required: true,
+  autocomplete: true,
 };
 
 const typeOption: ApplicationCommandOption = {
@@ -71,14 +74,13 @@ export const data: ChatInputApplicationCommandData = {
       name: "update",
       description: "Update either an existing resource or the master list",
       options: [
-        {
-          type: ApplicationCommandOptionType.String,
-          name: "id",
-          description: "The message ID of the resource to update.",
-          required: true,
-        },
         countryOption,
         typeOption,
+        {
+          type: ApplicationCommandOptionType.String,
+          name: "message-id",
+          description: "The message ID of the resource to update.",
+        },
       ],
     },
   ],
@@ -131,7 +133,7 @@ export async function execute(cmd: ChatInputCommandInteraction) {
               style: TextInputStyle.Short,
               maxLength: 50,
               required: true,
-              value: "",
+              value: "TGG Resource Bot - ",
             },
           ],
         },
@@ -177,6 +179,16 @@ export async function execute(cmd: ChatInputCommandInteraction) {
   }
 
   if (cmd.options.getSubcommand() === "delete") {
+    if (
+      cmd.user.id !== "380564645255053315" &&
+      cmd.user.id !== "430929498410844160"
+    ) {
+      return cmd.reply({
+        content: `You aren't allowed to delete any resources. If you need a resource deleted contact <@380564645255053315> (pat.5621.me) or <@430929498410844160> (we.are.uto).`,
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+
     await cmd.deferReply({ flags: MessageFlags.Ephemeral });
     const country = cmd.options.getString("country", true);
     const type = cmd.options.getString("type", true);
@@ -216,10 +228,32 @@ export async function execute(cmd: ChatInputCommandInteraction) {
   }
 
   if (cmd.options.getSubcommand() === "update") {
-    const messageID = cmd.options.getString("id", true);
+    const messageID = cmd.options.getString("message-id") ?? "";
     const country = cmd.options.getString("country", true);
     const type = cmd.options.getString("type");
     const doc = await getResourceByCountryAndType(country, type as any);
+
+    try {
+      const message = await cmd.channel.messages.fetch(messageID);
+    } catch {
+      return cmd.reply({
+        content:
+          "The MessageID you entered wasn't recognised. Please try again.",
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+
+    const countries = (await getAllResources())
+      .filter((x) => x.type == "Hotline")
+      .map((country) => ({ name: country.country }));
+
+    if (!countries.find((x) => x.name === country)) {
+      return cmd.reply({
+        content:
+          "A resource for this country doesn't yet exist. Try creating it with </resource create:1529980269216530603> first.",
+        flags: MessageFlags.Ephemeral,
+      });
+    }
 
     await cmd.showModal({
       customId: `::resources/update-resource:${messageID}:${type}`,
@@ -309,4 +343,27 @@ export async function execute(cmd: ChatInputCommandInteraction) {
       ],
     });
   }
+}
+
+export async function autocomplete(cmd: AutocompleteInteraction) {
+  const countries = await getAllResources();
+  const query = cmd.options.getFocused(false);
+
+  await cmd.respond(
+    countries
+      .filter((x) => x.type == "Hotline")
+      .map((country) => ({
+        name: country.country,
+        value: country.country,
+        compare: fuzzyMatch(country.country, query),
+      }))
+      .filter((x) => x.compare.diff !== -1)
+      .sort((x, y) => x.name.localeCompare(y.name))
+      .sort(
+        (x, y) =>
+          x.compare.diff - y.compare.diff ||
+          x.compare.offset - y.compare.offset,
+      )
+      .slice(0, 25),
+  );
 }

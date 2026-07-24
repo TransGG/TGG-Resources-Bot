@@ -1,5 +1,6 @@
 import { getMongoCollection } from "./driver.ts";
 import type { Resource } from "../types.ts";
+import type { WithId } from "mongodb";
 
 const collection = getMongoCollection<Resource>("resources");
 await collection.createIndex({ id: 1 });
@@ -49,4 +50,9 @@ export async function DeleteResourceByCountryAndType(
   type: "Organisation" | "Hotline",
 ) {
   await collection.deleteOne({ country: country, type: type });
+}
+
+export async function getAllResources() {
+  const doc = collection.find();
+  return await doc.toArray();
 }

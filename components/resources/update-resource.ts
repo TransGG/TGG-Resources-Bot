@@ -8,7 +8,7 @@ import {
 
 export async function execute(
   cmd: ModalSubmitInteraction,
-  messageID: string,
+  messageID: string | null,
   type: "Hotline" | "Organisation",
 ) {
   if (!cmd.channel?.isTextBased()) return;
@@ -26,6 +26,12 @@ export async function execute(
     flags: MessageFlags.Ephemeral,
   });
 
+  if (messageID) {
+    await webhook?.editMessage(await cmd.channel.messages.fetch(messageID), {
+      content: data,
+    });
+  }
+
   if (type === "Hotline") {
     const hotlines = await getAllResourcesByType("Hotline");
     await populateMasterListHotlines(hotlines);
@@ -33,8 +39,4 @@ export async function execute(
     const organisations = await getAllResourcesByType("Organisation");
     await populateMasterListOrganisations(organisations);
   }
-
-  await webhook?.editMessage(await cmd.channel.messages.fetch(messageID), {
-    content: data,
-  });
 }
