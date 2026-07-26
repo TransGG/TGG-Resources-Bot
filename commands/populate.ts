@@ -165,7 +165,7 @@ export async function execute(cmd: ChatInputCommandInteraction) {
 
     await webhook?.send({
       content: finalMessageContent,
-      username: '[TransPlace Directory]',
+      username: headerResource?.title,
       avatarURL: AvatarURL,
     });
 
