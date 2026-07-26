@@ -18,7 +18,7 @@ export const data: ChatInputApplicationCommandData = {
     {
       type: ApplicationCommandOptionType.String,
       name: 'type',
-      description: 'What resource to update',
+      description: 'What type of resource to populate.',
       required: true,
       choices: [
         {
@@ -36,139 +36,79 @@ export const data: ChatInputApplicationCommandData = {
 
 export async function execute(cmd: ChatInputCommandInteraction) {
   if (cmd.options.getString('type') === 'Hotline') {
-    if (!cmd.channel?.isTextBased()) return;
-    if (cmd.channel.isDMBased()) return;
-
-    await cmd.deferReply({ flags: MessageFlags.Ephemeral });
-    const masterResourceList = await retrieveMasterList();
-    const webhook = await ensureAndFetchWebhook(cmd.channel);
-
-    const headerResource = masterResourceList!.hotlines.find(
-      (res) => res.country === 'Directory',
-    );
-
-    const validHotlines = masterResourceList!.hotlines.filter(
-      (res) => res.country !== 'Directory',
-    );
-
-    validHotlines.sort((a, b) => {
-      if (a.continent === b.continent) {
-        return a.country.localeCompare(b.country);
-      } else {
-        return a.continent.localeCompare(b.continent);
-      }
-    });
-
-    const messageLinks: string[] = [];
-    for (let resource of validHotlines) {
-      let i = 0;
-      let message = await webhook?.send({
-        content: resource.data,
-        username: resource.title,
-        avatarURL: AvatarURL,
-      });
-      messageLinks.push(message!.url);
-    }
-
-    const groupedByContinent: Record<string, string[]> = {};
-
-    validHotlines.forEach((resource, index) => {
-      if (!resource || resource.country.endsWith('-2')) return;
-      if (resource.continent === '1Global') resource.continent = 'Global';
-
-      const continentName = resource.continent.toUpperCase();
-      const urlLink = messageLinks[index];
-      const markdownLink = `[${resource.country}](${urlLink})`;
-
-      if (!groupedByContinent[continentName]) {
-        groupedByContinent[continentName] = [];
-      }
-
-      groupedByContinent[continentName].push(markdownLink);
-    });
-
-    let finalMessageContent = `${headerResource?.data}\n\n`;
-
-    for (const [continent, links] of Object.entries(groupedByContinent)) {
-      finalMessageContent += `**${continent}**\n`;
-      finalMessageContent += links.join('\n') + '\n\n';
-    }
-
-    await webhook?.send({
-      content: finalMessageContent,
-      username: '[TransPlace Directory]',
-      avatarURL: AvatarURL,
-    });
-
-    await cmd.editReply({ content: 'Done' });
-    // Start Organisations
+    await HotlineOrOrganisation(cmd, 'hotlines');
   } else if (cmd.options.getString('type') === 'Organisation') {
-    if (!cmd.channel?.isTextBased()) return;
-    if (cmd.channel.isDMBased()) return;
+    await HotlineOrOrganisation(cmd, 'Organisations');
+  }
+}
 
-    await cmd.deferReply({ flags: MessageFlags.Ephemeral });
-    const masterResourceList = await retrieveMasterList();
-    const webhook = await ensureAndFetchWebhook(cmd.channel);
+async function HotlineOrOrganisation(
+  cmd: ChatInputCommandInteraction,
+  type: 'hotlines' | 'Organisations',
+) {
+  if (!cmd.channel?.isTextBased()) return;
+  if (cmd.channel.isDMBased()) return;
 
-    const headerResource = masterResourceList!.Organisations.find(
-      (res) => res.country === 'Directory',
-    );
+  await cmd.deferReply({ flags: MessageFlags.Ephemeral });
+  const masterResourceList = await retrieveMasterList();
+  const webhook = await ensureAndFetchWebhook(cmd.channel);
 
-    const validHotlines = masterResourceList!.Organisations.filter(
-      (res) => res.country !== 'Directory',
-    );
+  const headerResource = masterResourceList![`${type}`].find(
+    (res) => res.country === 'Directory',
+  );
 
-    validHotlines.sort((a, b) => {
-      if (a.continent === b.continent) {
-        return a.country.localeCompare(b.country);
-      } else {
-        return a.continent.localeCompare(b.continent);
-      }
-    });
+  const validHotlines = masterResourceList![`${type}`].filter(
+    (res) => res.country !== 'Directory',
+  );
 
-    const messageLinks: string[] = [];
-    for (let resource of validHotlines) {
-      let i = 0;
-      let message = await webhook?.send({
-        content: resource.data,
-        username: resource.title,
-        avatarURL: AvatarURL,
-      });
-      messageLinks.push(message!.url);
+  validHotlines.sort((a, b) => {
+    if (a.continent === b.continent) {
+      return a.country.localeCompare(b.country);
+    } else {
+      return a.continent.localeCompare(b.continent);
     }
+  });
 
-    const groupedByContinent: Record<string, string[]> = {};
-
-    validHotlines.forEach((resource, index) => {
-      if (!resource || resource.country.endsWith('-2')) return;
-      if (resource.continent === '1Global') {
-        resource.continent = 'Global';
-      }
-
-      const continentName = resource.continent.toUpperCase();
-      const urlLink = messageLinks[index];
-      const markdownLink = `[${resource.country}](${urlLink})`;
-
-      if (!groupedByContinent[continentName]) {
-        groupedByContinent[continentName] = [];
-      }
-
-      groupedByContinent[continentName].push(markdownLink);
-    });
-
-    let finalMessageContent = `${headerResource?.data}\n\n`;
-
-    for (const [continent, links] of Object.entries(groupedByContinent)) {
-      finalMessageContent += `**${continent}**\n`;
-      finalMessageContent += links.join('\n') + '\n\n';
-    }
-
-    await webhook?.send({
-      content: finalMessageContent,
-      username: headerResource?.title,
+  const messageLinks: string[] = [];
+  for (let resource of validHotlines) {
+    let i = 0;
+    let message = await webhook?.send({
+      content: resource.data,
+      username: resource.title,
       avatarURL: AvatarURL,
     });
-
-    await cmd.editReply({ content: 'Done' });
+    messageLinks.push(message!.url);
   }
+
+  const groupedByContinent: Record<string, string[]> = {};
+
+  validHotlines.forEach((resource, index) => {
+    if (!resource || resource.country.endsWith('-2')) return;
+    if (resource.continent === '1Global') resource.continent = 'Global';
+
+    const continentName = resource.continent.toUpperCase();
+    const urlLink = messageLinks[index];
+    const markdownLink = `[${resource.country}](${urlLink})`;
+
+    if (!groupedByContinent[continentName]) {
+      groupedByContinent[continentName] = [];
+    }
+
+    groupedByContinent[continentName].push(markdownLink);
+  });
+
+  let finalMessageContent = `${headerResource?.data}\n\n`;
+
+  for (const [continent, links] of Object.entries(groupedByContinent)) {
+    finalMessageContent += `**${continent}**\n`;
+    finalMessageContent += links.join('\n') + '\n\n';
+  }
+
+  await webhook?.send({
+    content: finalMessageContent,
+    username: headerResource?.title,
+    avatarURL: AvatarURL,
+  });
+
+  await cmd.editReply({ content: 'Done' });
 }
