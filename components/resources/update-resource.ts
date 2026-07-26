@@ -1,5 +1,9 @@
 import { MessageFlags, type ModalSubmitInteraction } from 'discord.js';
-import { getAllResourcesByType, insertResource } from '../../lib/db/resources';
+import {
+  getAllResourcesByType,
+  getResourceByCountryAndType,
+  insertResource,
+} from '../../lib/db/resources';
 import { ensureAndFetchWebhook } from '../../lib/webhook';
 import {
   populateMasterListHotlines,
@@ -17,7 +21,9 @@ export async function execute(
   const country = cmd.fields.getTextInputValue('country');
   const data = cmd.fields.getTextInputValue('content');
   const title = cmd.fields.getTextInputValue('title');
-  const continent = cmd.fields.getTextInputValue('continent');
+  const continent = await getResourceByCountryAndType(country, type).then(
+    (x) => x!.continent,
+  );
   const webhook = await ensureAndFetchWebhook(cmd.channel);
 
   await insertResource(
