@@ -1,8 +1,8 @@
-import { getMongoCollection } from "./driver.ts";
-import type { Resource } from "../types.ts";
-import type { WithId } from "mongodb";
+import { getMongoCollection } from './driver.ts';
+import type { Resource } from '../types.ts';
+import type { WithId } from 'mongodb';
 
-const collection = getMongoCollection<Resource>("resources");
+const collection = getMongoCollection<Resource>('resources');
 await collection.createIndex({ id: 1 });
 
 export async function insertResource(
@@ -10,7 +10,7 @@ export async function insertResource(
   continent: string,
   title: string,
   contents: string,
-  type: "Organisation" | "Hotline",
+  type: 'Organisation' | 'Hotline',
 ) {
   const { modifiedCount } = await collection.updateOne(
     { country: country, type: type },
@@ -29,7 +29,7 @@ export async function getResourceByCountry(country: string) {
 
 export async function getResourceByCountryAndType(
   country: string,
-  type: "Hotline" | "Organisation",
+  type: 'Hotline' | 'Organisation',
 ) {
   const doc = await collection.findOne({ country: country, type: type });
   return doc;
@@ -40,14 +40,14 @@ export async function getResourcesByContinent(continent: string) {
   return await doc.toArray();
 }
 
-export async function getAllResourcesByType(type: "Organisation" | "Hotline") {
+export async function getAllResourcesByType(type: 'Organisation' | 'Hotline') {
   const doc = collection.find({ type: type });
   return await doc.toArray();
 }
 
 export async function DeleteResourceByCountryAndType(
   country: string,
-  type: "Organisation" | "Hotline",
+  type: 'Organisation' | 'Hotline',
 ) {
   await collection.deleteOne({ country: country, type: type });
 }

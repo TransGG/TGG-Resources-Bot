@@ -1,7 +1,7 @@
-import { getMongoCollection } from "./driver.ts";
-import type { MasterResourceList, Resource } from "../types.ts";
+import { getMongoCollection } from './driver.ts';
+import type { MasterResourceList, Resource } from '../types.ts';
 
-const collection = getMongoCollection<MasterResourceList>("MasterResourceList");
+const collection = getMongoCollection<MasterResourceList>('MasterResourceList');
 await collection.createIndex({ id: 1 });
 
 export async function populateMasterListHotlines(hotlines: Resource[]) {

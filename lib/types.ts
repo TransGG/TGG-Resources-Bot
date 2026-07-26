@@ -8,5 +8,5 @@ export interface Resource {
   country: string;
   title: string;
   data: string;
-  type: "Organisation" | "Hotline";
+  type: 'Organisation' | 'Hotline';
 }

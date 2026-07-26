@@ -3,30 +3,31 @@ import {
   MessageFlags,
   type ChatInputApplicationCommandData,
   type ChatInputCommandInteraction,
-} from "discord.js";
-import { retrieveMasterList } from "../lib/db/master-resource";
-import { ensureAndFetchWebhook } from "../lib/webhook";
-import { AvatarURL } from "../lib/utils";
+} from 'discord.js';
+import { retrieveMasterList } from '../lib/db/master-resource';
+import { ensureAndFetchWebhook } from '../lib/webhook';
+import { AvatarURL } from '../lib/utils';
+import { getResourceByCountryAndType } from '../lib/db/resources';
 
 export const data: ChatInputApplicationCommandData = {
-  defaultMemberPermissions: "ManageGuild",
-  name: "populate",
+  defaultMemberPermissions: 'ManageGuild',
+  name: 'populate',
   description:
-    "Populate the resource list into the channel this command was ran in.",
+    'Populate the resource list into the channel this command was ran in.',
   options: [
     {
       type: ApplicationCommandOptionType.String,
-      name: "type",
-      description: "What resource to update",
+      name: 'type',
+      description: 'What resource to update',
       required: true,
       choices: [
         {
-          name: "Hotlines",
-          value: "Hotline",
+          name: 'Hotlines',
+          value: 'Hotline',
         },
         {
-          name: "Organisations",
-          value: "Organisation",
+          name: 'Organisations',
+          value: 'Organisation',
         },
       ],
     },
@@ -34,7 +35,7 @@ export const data: ChatInputApplicationCommandData = {
 };
 
 export async function execute(cmd: ChatInputCommandInteraction) {
-  if (cmd.options.getString("type") === "Hotline") {
+  if (cmd.options.getString('type') === 'Hotline') {
     if (!cmd.channel?.isTextBased()) return;
     if (cmd.channel.isDMBased()) return;
 
@@ -42,7 +43,15 @@ export async function execute(cmd: ChatInputCommandInteraction) {
     const masterResourceList = await retrieveMasterList();
     const webhook = await ensureAndFetchWebhook(cmd.channel);
 
-    masterResourceList!.hotlines.sort((a, b) => {
+    const headerResource = masterResourceList!.hotlines.find(
+      (res) => res.country === 'Directory',
+    );
+
+    const validHotlines = masterResourceList!.hotlines.filter(
+      (res) => res.country !== 'Directory',
+    );
+
+    validHotlines.sort((a, b) => {
       if (a.continent === b.continent) {
         return a.country.localeCompare(b.country);
       } else {
@@ -51,7 +60,7 @@ export async function execute(cmd: ChatInputCommandInteraction) {
     });
 
     const messageLinks: string[] = [];
-    for (let resource of masterResourceList!.hotlines) {
+    for (let resource of validHotlines) {
       let i = 0;
       let message = await webhook?.send({
         content: resource.data,
@@ -63,11 +72,9 @@ export async function execute(cmd: ChatInputCommandInteraction) {
 
     const groupedByContinent: Record<string, string[]> = {};
 
-    masterResourceList?.hotlines.forEach((resource, index) => {
-      if (!resource || resource.country.endsWith("-2")) return;
-      if (resource.continent === "1Global") {
-        resource.continent = "Global";
-      }
+    validHotlines.forEach((resource, index) => {
+      if (!resource || resource.country.endsWith('-2')) return;
+      if (resource.continent === '1Global') resource.continent = 'Global';
 
       const continentName = resource.continent.toUpperCase();
       const urlLink = messageLinks[index];
@@ -80,23 +87,22 @@ export async function execute(cmd: ChatInputCommandInteraction) {
       groupedByContinent[continentName].push(markdownLink);
     });
 
-    let finalMessageContent =
-      "# Directory // Directorio // Annuaire // Verzeichnis // Whaiaronga // ディレクトリ // निर्देशिका // Diretório // Servicelijst\n\n";
+    let finalMessageContent = `${headerResource?.data}\n\n`;
 
     for (const [continent, links] of Object.entries(groupedByContinent)) {
       finalMessageContent += `**${continent}**\n`;
-      finalMessageContent += links.join("\n") + "\n\n";
+      finalMessageContent += links.join('\n') + '\n\n';
     }
 
     await webhook?.send({
       content: finalMessageContent,
-      username: "[TransPlace Directory]",
+      username: '[TransPlace Directory]',
       avatarURL: AvatarURL,
     });
 
-    await cmd.editReply({ content: "Done" });
+    await cmd.editReply({ content: 'Done' });
     // Start Organisations
-  } else if (cmd.options.getString("type") === "Organisation") {
+  } else if (cmd.options.getString('type') === 'Organisation') {
     if (!cmd.channel?.isTextBased()) return;
     if (cmd.channel.isDMBased()) return;
 
@@ -104,7 +110,15 @@ export async function execute(cmd: ChatInputCommandInteraction) {
     const masterResourceList = await retrieveMasterList();
     const webhook = await ensureAndFetchWebhook(cmd.channel);
 
-    masterResourceList!.Organisations.sort((a, b) => {
+    const headerResource = masterResourceList!.Organisations.find(
+      (res) => res.country === 'Directory',
+    );
+
+    const validHotlines = masterResourceList!.Organisations.filter(
+      (res) => res.country !== 'Directory',
+    );
+
+    validHotlines.sort((a, b) => {
       if (a.continent === b.continent) {
         return a.country.localeCompare(b.country);
       } else {
@@ -113,7 +127,7 @@ export async function execute(cmd: ChatInputCommandInteraction) {
     });
 
     const messageLinks: string[] = [];
-    for (let resource of masterResourceList!.Organisations) {
+    for (let resource of validHotlines) {
       let i = 0;
       let message = await webhook?.send({
         content: resource.data,
@@ -125,10 +139,10 @@ export async function execute(cmd: ChatInputCommandInteraction) {
 
     const groupedByContinent: Record<string, string[]> = {};
 
-    masterResourceList?.Organisations.forEach((resource, index) => {
-      if (!resource || resource.country.endsWith("-2")) return;
-      if (resource.continent === "1Global") {
-        resource.continent = "Global";
+    validHotlines.forEach((resource, index) => {
+      if (!resource || resource.country.endsWith('-2')) return;
+      if (resource.continent === '1Global') {
+        resource.continent = 'Global';
       }
 
       const continentName = resource.continent.toUpperCase();
@@ -142,20 +156,19 @@ export async function execute(cmd: ChatInputCommandInteraction) {
       groupedByContinent[continentName].push(markdownLink);
     });
 
-    let finalMessageContent =
-      "# Directory // Directorio // Annuaire // Verzeichnis // Whaiaronga // ディレクトリ // निर्देशिका // Diretório // Servicelijst\n\n";
+    let finalMessageContent = `${headerResource?.data}\n\n`;
 
     for (const [continent, links] of Object.entries(groupedByContinent)) {
       finalMessageContent += `**${continent}**\n`;
-      finalMessageContent += links.join("\n") + "\n\n";
+      finalMessageContent += links.join('\n') + '\n\n';
     }
 
     await webhook?.send({
       content: finalMessageContent,
-      username: "[TransPlace Directory]",
+      username: '[TransPlace Directory]',
       avatarURL: AvatarURL,
     });
 
-    await cmd.editReply({ content: "Done" });
+    await cmd.editReply({ content: 'Done' });
   }
 }
