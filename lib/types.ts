@@ -1,5 +1,5 @@
 export interface MasterResourceList {
-  hotlines: Resource[];
+  Hotlines: Resource[];
   Organisations: Resource[];
 }
 

@@ -7,7 +7,6 @@ import {
 import { retrieveMasterList } from '../lib/db/master-resource';
 import { ensureAndFetchWebhook } from '../lib/webhook';
 import { AvatarURL } from '../lib/utils';
-import { getResourceByCountryAndType } from '../lib/db/resources';
 
 export const data: ChatInputApplicationCommandData = {
   defaultMemberPermissions: 'ManageGuild',
@@ -36,7 +35,7 @@ export const data: ChatInputApplicationCommandData = {
 
 export async function execute(cmd: ChatInputCommandInteraction) {
   if (cmd.options.getString('type') === 'Hotline') {
-    await HotlineOrOrganisation(cmd, 'hotlines');
+    await HotlineOrOrganisation(cmd, 'Hotlines');
   } else if (cmd.options.getString('type') === 'Organisation') {
     await HotlineOrOrganisation(cmd, 'Organisations');
   }
@@ -44,7 +43,7 @@ export async function execute(cmd: ChatInputCommandInteraction) {
 
 async function HotlineOrOrganisation(
   cmd: ChatInputCommandInteraction,
-  type: 'hotlines' | 'Organisations',
+  type: 'Hotlines' | 'Organisations',
 ) {
   if (!cmd.channel?.isTextBased()) return;
   if (cmd.channel.isDMBased()) return;
@@ -57,11 +56,11 @@ async function HotlineOrOrganisation(
     (res) => res.country === 'Directory',
   );
 
-  const validHotlines = masterResourceList![`${type}`].filter(
+  const validResources = masterResourceList![`${type}`].filter(
     (res) => res.country !== 'Directory',
   );
 
-  validHotlines.sort((a, b) => {
+  validResources.sort((a, b) => {
     if (a.continent === b.continent) {
       return a.country.localeCompare(b.country);
     } else {
@@ -70,7 +69,7 @@ async function HotlineOrOrganisation(
   });
 
   const messageLinks: string[] = [];
-  for (let resource of validHotlines) {
+  for (let resource of validResources) {
     let i = 0;
     let message = await webhook?.send({
       content: resource.data,
@@ -82,7 +81,7 @@ async function HotlineOrOrganisation(
 
   const groupedByContinent: Record<string, string[]> = {};
 
-  validHotlines.forEach((resource, index) => {
+  validResources.forEach((resource, index) => {
     if (!resource || resource.country.endsWith('-2')) return;
     if (resource.continent === '1Global') resource.continent = 'Global';
 
