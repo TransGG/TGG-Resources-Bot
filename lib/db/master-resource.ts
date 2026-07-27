@@ -7,7 +7,7 @@ await collection.createIndex({ id: 1 });
 export async function populateMasterListHotlines(hotlines: Resource[]) {
   const { modifiedCount } = await collection.updateOne(
     {},
-    { $set: { hotlines: hotlines } },
+    { $set: { Hotlines: hotlines } },
     { upsert: true },
   );
   return modifiedCount > 0;
