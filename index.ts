@@ -82,3 +82,5 @@ bot.on(Events.InteractionCreate, async (cmd) => {
     await commandAutoCompletes[cmd.commandName]?.(cmd);
   }
 });
+
+console.log("[Process Startup Complete]");
